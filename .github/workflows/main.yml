@@ -1,11 +1,8 @@
-name: Descomprimir y compilar Loteria Familiar
+name: Loteria Familiar - Descomprimir y compilar APK
 
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - "Loteria-Familiar-Android.zip"
-      - ".github/workflows/unzip-build.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,18 +26,28 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Descomprimir proyecto
+      - name: Encontrar y descomprimir el ZIP
+        shell: bash
         run: |
-          if [ ! -f "Loteria-Familiar-Android.zip" ]; then
-            echo "No se encontró Loteria-Familiar-Android.zip en la raíz del repositorio."
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No hay ningún archivo ZIP en la raíz del repositorio."
+            echo "Sube el ZIP directamente junto a la carpeta .github."
             exit 1
           fi
-          unzip -o "Loteria-Familiar-Android.zip" -d .
+          echo "Descomprimiendo: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d .
+
+      - name: Verificar estructura Android
+        run: |
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/AndroidManifest.xml
 
       - name: Compilar APK
         run: gradle assembleDebug
 
-      - name: Publicar APK
+      - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: Loteria-Familiar-debug
